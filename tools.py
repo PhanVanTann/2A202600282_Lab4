@@ -53,56 +53,131 @@ HOTELS_DB = {
 @tool
 def search_flights(origin: str, destination: str) -> str:
     """Search for available flights between two cities."""
-    key = (origin, destination)
-    if key in FLIGHTS_DB:
-        flights = FLIGHTS_DB[key]
-        result = f"Available flights from {origin} to {destination}:\n"
+    try:
+        # validate input
+        if not origin or not destination:
+            return " Origin and destination cannot be empty."
+
+        origin = origin.strip().title()
+        destination = destination.strip().title()
+
+        key = (origin, destination)
+        reverse_key = (destination, origin)
+
+        if key in FLIGHTS_DB:
+            flights = FLIGHTS_DB[key]
+        elif reverse_key in FLIGHTS_DB:
+            flights = FLIGHTS_DB[reverse_key]
+        else:
+            return f" No flights found from {origin} to {destination}."
+
+        if not flights:
+            return f"No flights available from {origin} to {destination}."
+
+        result = f"✈️ Flights from {origin} to {destination}:\n"
+
         for flight in flights:
-            result += f"- {flight['airline']}: departs {flight['departure']}, arrives {flight['arrival']}, price {flight['price']}, class {flight['class']}\n"
+            airline = flight.get("airline", "Unknown airline")
+            departure = flight.get("departure", "N/A")
+            arrival = flight.get("arrival", "N/A")
+            price = flight.get("price", "N/A")
+            seat_class = flight.get("class", "N/A")
+
+            result += (
+                f"- {airline}: departs {departure}, "
+                f"arrives {arrival}, price {price}, class {seat_class}\n"
+            )
+
         return result
-    elif (destination, origin) in FLIGHTS_DB:
-        flights = FLIGHTS_DB[(destination, origin)]
-        result = f"Available flights from {origin} to {destination}:\n"
-        for flight in flights:
-            result += f"- {flight['airline']}: departs {flight['departure']}, arrives {flight['arrival']}, price {flight['price']}, class {flight['class']}\n"
-        return result
-    else:
-        return f"No flights found from {origin} to {destination}."
+
+    except Exception as e:
+        return f" Error searching flights: {str(e)}"
 
 @tool
-def search_hotels(city: str, max_price_per_night: int= 99999999) -> str:
+def search_hotels(city: str, max_price_per_night: int = 99999999) -> str:
     """Search for hotels in a city under a specified price per night."""
-    if city not in HOTELS_DB:
-        return f"No hotels found in {city}."
-    hotels = sorted([
-            h for h in HOTELS_DB[city] 
-            if h["price_per_night"] <= max_price_per_night
-        ], 
-        key=lambda x: (-x["rating"]), 
-        reverse=True 
-    )
-    if not hotels:
-        return f"No hotels found in {city} under {max_price_per_night} VND per night. Please increase the price"
-    result = f"Available hotels in {city} under {max_price_per_night} VND per night:\n"
-    for hotel in hotels:
-        result += f"- {hotel['name']}: {hotel['stars']} stars, price per night {hotel['price_per_night']}, area {hotel['area']}, rating {hotel['rating']}\n"
-    return result
+    try:
+        # validate input
+        if not city:
+            return " City cannot be empty."
+
+        city = city.strip().title()
+
+        if city not in HOTELS_DB:
+            return f" No hotels found in {city}."
+
+        # lọc + sort theo rating cao nhất
+        hotels = [
+            h for h in HOTELS_DB[city]
+            if h.get("price_per_night", float("inf")) <= max_price_per_night
+        ]
+
+        if not hotels:
+            return f" No hotels found in {city} under {max_price_per_night} VND per night."
+
+        # sort đúng (rating cao → thấp)
+        hotels = sorted(hotels, key=lambda x: x.get("rating", 0), reverse=True)
+
+        result = f" Hotels in {city} under {max_price_per_night} VND/night:\n"
+
+        for hotel in hotels:
+            name = hotel.get("name", "Unknown")
+            stars = hotel.get("stars", "N/A")
+            price = hotel.get("price_per_night", "N/A")
+            area = hotel.get("area", "N/A")
+            rating = hotel.get("rating", "N/A")
+
+            result += (
+                f"- {name}: {stars}, {price} VND/night, "
+                f"area: {area}, rating: {rating}\n"
+            )
+
+        return result
+
+    except Exception as e:
+        return f" Error searching hotels: {str(e)}"
    
 @tool
-def calculate_budget(total_budget:int, expenses_str:str)->str:
+def calculate_budget(total_budget: int, expenses_str: str) -> str:
     """Calculate remaining budget after expenses. expenses_str format: 'item1: cost1, item2: cost2, ...'"""
-    expenses = {}
-    items = expenses_str.split(",")
-    for item in items:
-        name, cost = item.split(":")
-        expenses[name.strip()] = int(cost.strip())
-    total_expenses = sum(expenses.values())
-    remaining_budget = total_budget - total_expenses
-    result = f"Total budget: {total_budget} VND\n"
-    result += "Expenses:\n"
-    for name, cost in expenses.items():
-        result += f"- {name}: {cost} VND\n"
-    result += f"Total expenses: {total_expenses} VND\n"
-    result += f"total_budget : {total_budget} VND\n"
-    result += f"Remaining budget: {remaining_budget} VND\n"
-    return result
+    try:
+        expenses = {}
+        
+        if not expenses_str.strip():
+            return " Expenses string is empty. Please provide data like: 'hotel: 500000, food: 200000'"
+
+        items = expenses_str.split(",")
+
+        for item in items:
+            if ":" not in item:
+                return f" Invalid format: '{item}'. Expected 'name: cost'"
+
+            name, cost = item.split(":", 1)
+
+            name = name.strip()
+            cost = cost.strip()
+
+            if not cost.isdigit():
+                return f" Invalid cost for '{name}': must be a number"
+
+            expenses[name] = int(cost)
+
+        total_expenses = sum(expenses.values())
+        remaining_budget = total_budget - total_expenses
+
+        result = f"Total budget: {total_budget} VND\n"
+        result += "Expenses:\n"
+
+        for name, cost in expenses.items():
+            result += f"- {name}: {cost} VND\n"
+
+        result += f"Total expenses: {total_expenses} VND\n"
+        result += f"Remaining budget: {remaining_budget} VND\n"
+
+        if remaining_budget < 0:
+            result += f" Over budget by {-remaining_budget} VND! Please adjust your plan.\n"
+
+        return result
+
+    except Exception as e:
+        return f" Error processing budget: {str(e)}"

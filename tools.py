@@ -52,7 +52,7 @@ HOTELS_DB = {
 
 @tool
 def search_flights(origin: str, destination: str) -> str:
-    """Search for available flights between two cities."""
+    """Search for available flights between two cities, including return flights."""
     try:
         # validate input
         if not origin or not destination:
@@ -64,31 +64,46 @@ def search_flights(origin: str, destination: str) -> str:
         key = (origin, destination)
         reverse_key = (destination, origin)
 
+        result = ""
+
+        # Outbound flights
         if key in FLIGHTS_DB:
             flights = FLIGHTS_DB[key]
-        elif reverse_key in FLIGHTS_DB:
+            if flights:
+                result += f"✈️ Outbound flights from {origin} to {destination}:\n"
+                for flight in flights:
+                    airline = flight.get("airline", "Unknown airline")
+                    departure = flight.get("departure", "N/A")
+                    arrival = flight.get("arrival", "N/A")
+                    price = flight.get("price", "N/A")
+                    seat_class = flight.get("class", "N/A")
+                    result += (
+                        f"- {airline}: departs {departure}, "
+                        f"arrives {arrival}, price {price}, class {seat_class}\n"
+                    )
+                result += "\n"
+
+        # Return flights
+        if reverse_key in FLIGHTS_DB:
             flights = FLIGHTS_DB[reverse_key]
-        else:
-            return f" No flights found from {origin} to {destination}."
+            if flights:
+                result += f"✈️ Return flights from {destination} to {origin}:\n"
+                for flight in flights:
+                    airline = flight.get("airline", "Unknown airline")
+                    departure = flight.get("departure", "N/A")
+                    arrival = flight.get("arrival", "N/A")
+                    price = flight.get("price", "N/A")
+                    seat_class = flight.get("class", "N/A")
+                    result += (
+                        f"- {airline}: departs {departure}, "
+                        f"arrives {arrival}, price {price}, class {seat_class}\n"
+                    )
+                result += "\n"
 
-        if not flights:
-            return f"No flights available from {origin} to {destination}."
+        if not result:
+            return f"No flights found between {origin} and {destination}."
 
-        result = f"✈️ Flights from {origin} to {destination}:\n"
-
-        for flight in flights:
-            airline = flight.get("airline", "Unknown airline")
-            departure = flight.get("departure", "N/A")
-            arrival = flight.get("arrival", "N/A")
-            price = flight.get("price", "N/A")
-            seat_class = flight.get("class", "N/A")
-
-            result += (
-                f"- {airline}: departs {departure}, "
-                f"arrives {arrival}, price {price}, class {seat_class}\n"
-            )
-
-        return result
+        return result.strip()
 
     except Exception as e:
         return f" Error searching flights: {str(e)}"

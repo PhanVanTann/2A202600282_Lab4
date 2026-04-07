@@ -11,6 +11,9 @@ from dotenv import load_dotenv
 import os
 
 load_dotenv()
+from logging_util import setup_logger
+
+logger = setup_logger()
 
 # 1. Đọc System Prompt
 with open("system_prompt.txt", "r", encoding="utf-8") as f:
@@ -78,7 +81,7 @@ if __name__ == "__main__":
     print("TravelBuddy - Trợ lý Du lịch Thông minh")
     print("Gõ 'quit' để thoát")
     print("=" * 60)
-
+    
     while True:
         user_input = input("\nBạn: ").strip()
 
@@ -86,11 +89,12 @@ if __name__ == "__main__":
             break
 
         print("\nTravelBuddy đang suy nghĩ...")
-
+        
+        logger.info("TravelBuddy đang suy nghĩ...")
+        logger.info(f"User: {user_input}")
         result = graph.invoke({
             "messages": [("human", user_input)]
         })
 
         final = result["messages"][-1]
-
-        print(f"\nTravelBuddy: {final.content}")
+        logger.info(f"Bot: {final.content}")
